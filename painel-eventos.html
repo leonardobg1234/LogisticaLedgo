@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Eventos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-base:#14151A;
+    --bg-panel:#1D1F26;
+    --bg-panel-raised:#24262F;
+    --line:#33353F;
+    --accent:#FFB020;
+    --accent-dim:#6B5323;
+    --ok:#3DDC84;
+    --ok-dim:#1E3F2C;
+    --bad:#FF5C5C;
+    --bad-dim:#472222;
+    --text:#F2F0EA;
+    --text-muted:#8B8D97;
+    --radius:10px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+
+  body{
+    background:var(--bg-base);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding:24px 16px 64px;
+  }
+
+  .wrap{max-width:920px;margin:0 auto;}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+
+  .brand-eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 4px;
+  }
+
+  h1{
+    font-family:'Oswald',sans-serif;
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:.01em;
+    margin:0;
+    text-transform:uppercase;
+  }
+
+  /* ---------- event selector bar ---------- */
+  .event-bar{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:12px;
+    margin-bottom:18px;
+  }
+
+  select, input, button{
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+  }
+
+  select{
+    background:var(--bg-panel-raised);
+    color:var(--text);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:9px 12px;
+    flex:1;
+    min-width:160px;
+  }
+
+  .btn{
+    border:1px solid var(--line);
+    background:var(--bg-panel-raised);
+    color:var(--text);
+    border-radius:8px;
+    padding:9px 14px;
+    cursor:pointer;
+    font-weight:600;
+    transition:border-color .15s, background .15s;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn-accent{
+    background:var(--accent);
+    color:#1A1200;
+    border-color:var(--accent);
+  }
+  .btn-accent:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent;}
+  .btn-danger-outline{border-color:var(--bad);color:var(--bad);background:transparent;}
+
+  .new-event-form{
+    display:none;
+    gap:8px;
+    flex-wrap:wrap;
+    width:100%;
+    margin-top:4px;
+    padding-top:12px;
+    border-top:1px solid var(--line);
+  }
+  .new-event-form.open{display:flex;}
+  .new-event-form input{
+    background:var(--bg-panel-raised);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    padding:9px 12px;
+  }
+  .new-event-form input[name="ev-name"]{flex:2;min-width:180px;}
+  .new-event-form input[name="ev-date"]{flex:1;min-width:140px;}
+
+  /* ---------- LED-style summary board ---------- */
+  .board{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 16px;
+    margin-bottom:20px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+  }
+  @media(max-width:560px){ .board{grid-template-columns:repeat(2,1fr);} }
+
+  .digit-cell{
+    background:#0E0F13;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 10px;
+    text-align:center;
+  }
+  .digit-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-bottom:6px;
+  }
+  .digit-value{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    font-size:32px;
+    line-height:1;
+  }
+  .digit-value.on{
+    color:var(--ok);
+    text-shadow:0 0 10px rgba(61,220,132,.55), 0 0 2px rgba(61,220,132,.8);
+  }
+  .digit-value.off{
+    color:var(--bad);
+    text-shadow:0 0 10px rgba(255,92,92,.5), 0 0 2px rgba(255,92,92,.8);
+  }
+
+  /* ---------- tabs ---------- */
+  .tabs{
+    display:flex;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:11px 10px;
+    border-radius:8px 8px 0 0;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-bottom:none;
+    color:var(--text-muted);
+    font-weight:600;
+    cursor:pointer;
+    font-family:'Oswald',sans-serif;
+    letter-spacing:.03em;
+    text-transform:uppercase;
+    font-size:14px;
+  }
+  .tab.active{
+    color:var(--accent);
+    background:var(--bg-panel-raised);
+    border-color:var(--accent-dim);
+  }
+
+  .panel{
+    background:var(--bg-panel-raised);
+    border:1px solid var(--line);
+    border-radius:0 var(--radius) var(--radius) var(--radius);
+    padding:16px;
+  }
+  .panel[hidden]{display:none;}
+
+  /* ---------- add item form ---------- */
+  .add-form{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:16px;
+  }
+  .add-form input{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    padding:9px 12px;
+  }
+  .add-form input[name="item-name"]{flex:2;min-width:150px;}
+  .add-form input[name="item-extra"]{flex:1;min-width:110px;}
+
+  /* ---------- list ---------- */
+  .list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .empty-state{
+    text-align:center;
+    color:var(--text-muted);
+    padding:28px 10px;
+    font-size:14px;
+  }
+
+  .row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+  }
+  .row.present{border-left:3px solid var(--ok);}
+  .row.absent{border-left:3px solid var(--bad);}
+
+  .row-info{flex:1;min-width:0;}
+  .row-name{font-weight:600;font-size:14.5px;}
+  .row-extra{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:2px;
+  }
+
+  .toggle-btn{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    border-radius:20px;
+    padding:7px 14px;
+    cursor:pointer;
+    border:1px solid transparent;
+    white-space:nowrap;
+  }
+  .toggle-btn.present{background:var(--ok-dim);color:var(--ok);border-color:var(--ok);}
+  .toggle-btn.absent{background:var(--bad-dim);color:var(--bad);border-color:var(--bad);}
+
+  .remove-btn{
+    background:none;
+    border:none;
+    color:var(--text-muted);
+    cursor:pointer;
+    font-size:16px;
+    padding:4px 6px;
+    line-height:1;
+  }
+  .remove-btn:hover{color:var(--bad);}
+
+  .footnote{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:12px;
+    margin-top:24px;
+    font-family:'IBM Plex Mono',monospace;
+  }
+
+  .status-msg{
+    text-align:center;
+    color:var(--text-muted);
+    padding:40px 0;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="brand-eyebrow">Produção &amp; Logística</p>
+      <h1>Painel de Eventos</h1>
+    </div>
+  </header>
+
+  <div id="loadingMsg" class="status-msg">Carregando dados…</div>
+
+  <div id="app" style="display:none;">
+
+    <div class="event-bar">
+      <select id="eventSelect"></select>
+      <button class="btn" id="newEventBtn">+ Novo evento</button>
+      <button class="btn btn-danger-outline" id="deleteEventBtn">Excluir evento</button>
+
+      <div class="new-event-form" id="newEventForm">
+        <input type="text" name="ev-name" id="evName" placeholder="Nome do evento">
+        <input type="date" name="ev-date" id="evDate">
+        <button class="btn btn-accent" id="saveEventBtn">Salvar</button>
+        <button class="btn btn-ghost" id="cancelEventBtn">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div class="digit-cell">
+        <div class="digit-label">Equipe presente</div>
+        <div class="digit-value on" id="staffPresentCount">00</div>
+      </div>
+      <div class="digit-cell">
+        <div class="digit-label">Equipe ausente</div>
+        <div class="digit-value off" id="staffAbsentCount">00</div>
+      </div>
+      <div class="digit-cell">
+        <div class="digit-label">Equip. embarcado</div>
+        <div class="digit-value on" id="equipPresentCount">00</div>
+      </div>
+      <div class="digit-cell">
+        <div class="digit-label">Equip. pendente</div>
+        <div class="digit-value off" id="equipAbsentCount">00</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="staff">Equipe</div>
+      <div class="tab" data-tab="equip">Equipamentos</div>
+    </div>
+
+    <div class="panel" id="panel-staff">
+      <div class="add-form">
+        <input type="text" name="item-name" id="staffName" placeholder="Nome do funcionário">
+        <input type="text" name="item-extra" id="staffRole" placeholder="Função (ex: técnico)">
+        <button class="btn btn-accent" id="addStaffBtn">Adicionar</button>
+      </div>
+      <div class="list" id="staffList"></div>
+    </div>
+
+    <div class="panel" id="panel-equip" hidden>
+      <div class="add-form">
+        <input type="text" name="item-name" id="equipName" placeholder="Nome do equipamento">
+        <input type="text" name="item-extra" id="equipQty" placeholder="Quantidade">
+        <button class="btn btn-accent" id="addEquipBtn">Adicionar</button>
+      </div>
+      <div class="list" id="equipList"></div>
+    </div>
+
+  </div>
+
+  <p class="footnote">os dados ficam salvos automaticamente neste dispositivo</p>
+</div>
+
+<script>
+(function(){
+  let events = [];
+  let currentEventId = null;
+  let currentData = { staff: [], equipment: [] };
+  let activeTab = 'staff';
+
+  const el = id => document.getElementById(id);
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  async function loadEvents(){
+    try{
+      const res = await window.storage.get('events', false);
+      events = res && res.value ? JSON.parse(res.value) : [];
+    }catch(e){ events = []; }
+  }
+
+  async function saveEvents(){
+    try{ await window.storage.set('events', JSON.stringify(events), false); }
+    catch(e){ console.error('Erro ao salvar eventos', e); }
+  }
+
+  async function loadEventData(eventId){
+    try{
+      const res = await window.storage.get('event:' + eventId, false);
+      return res && res.value ? JSON.parse(res.value) : { staff: [], equipment: [] };
+    }catch(e){
+      return { staff: [], equipment: [] };
+    }
+  }
+
+  async function saveEventData(){
+    if(!currentEventId) return;
+    try{
+      await window.storage.set('event:' + currentEventId, JSON.stringify(currentData), false);
+    }catch(e){ console.error('Erro ao salvar dados do evento', e); }
+  }
+
+  function renderEventSelect(){
+    const sel = el('eventSelect');
+    sel.innerHTML = '';
+    if(events.length === 0){
+      const opt = document.createElement('option');
+      opt.textContent = 'Nenhum evento — crie um';
+      opt.value = '';
+      sel.appendChild(opt);
+      return;
+    }
+    events.forEach(ev => {
+      const opt = document.createElement('option');
+      opt.value = ev.id;
+      const dateStr = ev.date ? ' — ' + formatDate(ev.date) : '';
+      opt.textContent = ev.name + dateStr;
+      if(ev.id === currentEventId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function formatDate(iso){
+    const [y,m,d] = iso.split('-');
+    return d + '/' + m + '/' + y;
+  }
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+
+  function renderCounts(){
+    const staffPresent = currentData.staff.filter(s => s.present).length;
+    const staffAbsent = currentData.staff.length - staffPresent;
+    const equipPresent = currentData.equipment.filter(e => e.present).length;
+    const equipAbsent = currentData.equipment.length - equipPresent;
+    el('staffPresentCount').textContent = pad(staffPresent);
+    el('staffAbsentCount').textContent = pad(staffAbsent);
+    el('equipPresentCount').textContent = pad(equipPresent);
+    el('equipAbsentCount').textContent = pad(equipAbsent);
+  }
+
+  function renderStaffList(){
+    const list = el('staffList');
+    list.innerHTML = '';
+    if(currentData.staff.length === 0){
+      list.innerHTML = '<div class="empty-state">Nenhum funcionário adicionado ainda.</div>';
+      return;
+    }
+    currentData.staff.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'row ' + (s.present ? 'present' : 'absent');
+      row.innerHTML = `
+        <div class="row-info">
+          <div class="row-name">${escapeHtml(s.name)}</div>
+          ${s.role ? `<div class="row-extra">${escapeHtml(s.role)}</div>` : ''}
+        </div>
+        <button class="toggle-btn ${s.present ? 'present' : 'absent'}" data-id="${s.id}" data-kind="staff">
+          ${s.present ? 'Foi ao evento' : 'Não foi'}
+        </button>
+        <button class="remove-btn" data-id="${s.id}" data-kind="staff-remove" title="Remover">✕</button>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function renderEquipList(){
+    const list = el('equipList');
+    list.innerHTML = '';
+    if(currentData.equipment.length === 0){
+      list.innerHTML = '<div class="empty-state">Nenhum equipamento adicionado ainda.</div>';
+      return;
+    }
+    currentData.equipment.forEach(eq => {
+      const row = document.createElement('div');
+      row.className = 'row ' + (eq.present ? 'present' : 'absent');
+      row.innerHTML = `
+        <div class="row-info">
+          <div class="row-name">${escapeHtml(eq.name)}</div>
+          ${eq.qty ? `<div class="row-extra">Qtd: ${escapeHtml(eq.qty)}</div>` : ''}
+        </div>
+        <button class="toggle-btn ${eq.present ? 'present' : 'absent'}" data-id="${eq.id}" data-kind="equip">
+          ${eq.present ? 'Embarcado' : 'Não foi'}
+        </button>
+        <button class="remove-btn" data-id="${eq.id}" data-kind="equip-remove" title="Remover">✕</button>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function renderAll(){
+    renderEventSelect();
+    renderCounts();
+    renderStaffList();
+    renderEquipList();
+  }
+
+  async function selectEvent(id){
+    currentEventId = id;
+    if(id){
+      currentData = await loadEventData(id);
+    } else {
+      currentData = { staff: [], equipment: [] };
+    }
+    renderAll();
+  }
+
+  function switchTab(tab){
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    el('panel-staff').hidden = tab !== 'staff';
+    el('panel-equip').hidden = tab !== 'equip';
+  }
+
+  // ---------- event handlers ----------
+
+  el('eventSelect').addEventListener('change', e => selectEvent(e.target.value));
+
+  el('newEventBtn').addEventListener('click', () => {
+    el('newEventForm').classList.toggle('open');
+  });
+  el('cancelEventBtn').addEventListener('click', () => {
+    el('newEventForm').classList.remove('open');
+    el('evName').value = '';
+    el('evDate').value = '';
+  });
+
+  el('saveEventBtn').addEventListener('click', async () => {
+    const name = el('evName').value.trim();
+    const date = el('evDate').value;
+    if(!name) return;
+    const newEvent = { id: uid(), name, date };
+    events.push(newEvent);
+    await saveEvents();
+    el('evName').value = '';
+    el('evDate').value = '';
+    el('newEventForm').classList.remove('open');
+    await selectEvent(newEvent.id);
+  });
+
+  el('deleteEventBtn').addEventListener('click', async () => {
+    if(!currentEventId) return;
+    const ev = events.find(e => e.id === currentEventId);
+    if(!ev) return;
+    if(!confirm('Excluir o evento "' + ev.name + '" e todos os seus dados?')) return;
+    events = events.filter(e => e.id !== currentEventId);
+    await saveEvents();
+    try{ await window.storage.delete('event:' + currentEventId, false); }catch(e){}
+    await selectEvent(events.length ? events[0].id : null);
+  });
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => switchTab(t.dataset.tab));
+  });
+
+  el('addStaffBtn').addEventListener('click', async () => {
+    if(!currentEventId){ alert('Crie ou selecione um evento primeiro.'); return; }
+    const name = el('staffName').value.trim();
+    const role = el('staffRole').value.trim();
+    if(!name) return;
+    currentData.staff.push({ id: uid(), name, role, present: false });
+    el('staffName').value = '';
+    el('staffRole').value = '';
+    await saveEventData();
+    renderAll();
+  });
+
+  el('addEquipBtn').addEventListener('click', async () => {
+    if(!currentEventId){ alert('Crie ou selecione um evento primeiro.'); return; }
+    const name = el('equipName').value.trim();
+    const qty = el('equipQty').value.trim();
+    if(!name) return;
+    currentData.equipment.push({ id: uid(), name, qty, present: false });
+    el('equipName').value = '';
+    el('equipQty').value = '';
+    await saveEventData();
+    renderAll();
+  });
+
+  document.body.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-kind]');
+    if(!btn) return;
+    const { id, kind } = btn.dataset;
+
+    if(kind === 'staff'){
+      const item = currentData.staff.find(s => s.id === id);
+      if(item){ item.present = !item.present; await saveEventData(); renderAll(); }
+    } else if(kind === 'equip'){
+      const item = currentData.equipment.find(s => s.id === id);
+      if(item){ item.present = !item.present; await saveEventData(); renderAll(); }
+    } else if(kind === 'staff-remove'){
+      currentData.staff = currentData.staff.filter(s => s.id !== id);
+      await saveEventData(); renderAll();
+    } else if(kind === 'equip-remove'){
+      currentData.equipment = currentData.equipment.filter(s => s.id !== id);
+      await saveEventData(); renderAll();
+    }
+  });
+
+  // allow Enter key to submit add-item forms
+  ['staffName','staffRole'].forEach(id => el(id).addEventListener('keydown', e => { if(e.key==='Enter') el('addStaffBtn').click(); }));
+  ['equipName','equipQty'].forEach(id => el(id).addEventListener('keydown', e => { if(e.key==='Enter') el('addEquipBtn').click(); }));
+
+  // ---------- init ----------
+  (async function init(){
+    await loadEvents();
+    if(events.length){
+      await selectEvent(events[0].id);
+    } else {
+      renderAll();
+    }
+    el('loadingMsg').style.display = 'none';
+    el('app').style.display = 'block';
+  })();
+
+})();
+</script>
+</body>
+</html>
